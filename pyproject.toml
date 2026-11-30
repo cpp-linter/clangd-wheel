@@ -1,0 +1,50 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "clangd-bin"
+description = "clangd, the C and C++ language server from LLVM, packaged as Python wheels"
+readme = "README.md"
+license = "Apache-2.0 WITH LLVM-exception"
+# Staged from the static binaries release by hatch_build.py during the build.
+license-files = ["upstream/LICENSE.TXT"]
+authors = [{ name = "The LLVM project" }]
+maintainers = [{ name = "Xianpeng Shen", email = "xianpeng.shen@gmail.com" }]
+keywords = ["clangd", "lsp", "language-server", "llvm", "clang", "c", "c++"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: C",
+    "Programming Language :: C++",
+    "Topic :: Software Development",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Text Editors :: Integrated Development Environments (IDE)",
+]
+# The version is the LLVM version, from llvm_version.txt (see hatch_build.py).
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://clangd.llvm.org/"
+Documentation = "https://clangd.llvm.org/installation"
+Binaries = "https://github.com/cpp-linter/clang-tools-static-binaries"
+Source = "https://github.com/cpp-linter/clangd-wheel"
+Issues = "https://github.com/cpp-linter/clangd-wheel/issues"
+
+[dependency-groups]
+build = ["build"]
+dev = [{ include-group = "build" }, "pre-commit"]
+
+# hatch_build.py sets the version, downloads and checks clangd and clang's
+# headers (metadata hook), then puts them into the wheel (build hook).
+[tool.hatch.metadata.hooks.custom]
+
+[tool.hatch.build.targets.wheel]
+# Only the files added by the build hook, plus the license file.
+bypass-selection = true
+core-metadata-version = "2.4"
+
+[tool.hatch.build.targets.wheel.hooks.custom]
