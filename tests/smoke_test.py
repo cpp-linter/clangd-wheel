@@ -1,21 +1,26 @@
-"""Check an installed clangd wheel the way an editor or a coding agent uses it.
+"""Check an installed clangd-bin wheel the way an editor or a coding agent uses it.
 
 Run it with the Python of the environment the wheel was installed into:
 
     python tests/smoke_test.py --version 23.1.6
 
-It checks that `clangd` on PATH is the binary from this environment and
-reports the expected version, that `clangd --check` parses a file that
-includes clang's builtin headers (so the headers were installed where clangd
-looks for them), and that clangd answers a language server `initialize`
-request over stdin and stdout.
+or, for an installation outside an environment such as `uv tool install` or
+`pip install --user`, with the directory the command was installed into:
+
+    python tests/smoke_test.py --version 23.1.6 --bin ~/.local/bin
+
+It checks that the command is installed, that `clangd` on PATH, if there is
+one, is that command, and that it reports the expected LLVM version. Then it
+checks that `clangd --check` parses a file that includes clang's builtin
+headers (so the headers were installed where clangd looks for them), and that
+clangd answers a language server `initialize` request over stdin and stdout.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +29,7 @@ import tempfile
 from pathlib import Path
 
 WINDOWS = sys.platform == "win32"
+TOOL = "clangd"
 
 # Uses only clang's builtin headers: with -nostdlibinc clangd searches its
 # resource directory and nothing else, so this fails with "'stddef.h' file
@@ -59,21 +65,22 @@ def run(*cmd: str, cwd: Path | None = None) -> str:
     return result.stdout + result.stderr
 
 
-def check_installed(llvm: str) -> str:
-    scripts = Path(sysconfig.get_path("scripts"))
-    expected = scripts / ("clangd.exe" if WINDOWS else "clangd")
-    found = shutil.which("clangd", path=str(scripts) + os.pathsep + os.environ["PATH"])
-    if (
-        not expected.is_file()
-        or found is None
-        or Path(found).resolve() != expected.resolve()
-    ):
-        raise SystemExit(f"clangd on PATH is {found}, expected {expected}")
-    out = run(found, "--version")
-    if f"clangd version {llvm}" not in out:
-        raise SystemExit(f"clangd --version does not report {llvm}:\n{out}")
-    print(f"ok: {found} is clangd {llvm}")
-    return found
+def check_installed(llvm: str, bin_dir: str | None) -> str:
+    """Return the path of the tool, after checking it is the one in bin_dir
+    (default: this environment's scripts directory)."""
+    scripts = Path(bin_dir or sysconfig.get_path("scripts"))
+    expected = scripts / (f"{TOOL}.exe" if WINDOWS else TOOL)
+    if not expected.is_file():
+        raise SystemExit(f"{expected} is not installed")
+    # When the tool is on PATH, it must be this one, not another installation.
+    found = shutil.which(TOOL)
+    if found is not None and Path(found).resolve() != expected.resolve():
+        raise SystemExit(f"{TOOL} on PATH is {found}, expected {expected}")
+    out = run(str(expected), "--version")
+    if not re.search(rf"version (?<![\d.]){re.escape(llvm)}(?![\d.])", out):
+        raise SystemExit(f"{TOOL} --version does not report LLVM {llvm}:\n{out}")
+    print(f"ok: {expected} is LLVM {llvm}")
+    return str(expected)
 
 
 def check_parse(clangd: str, work: Path) -> None:
@@ -115,10 +122,11 @@ def check_lsp(clangd: str, work: Path) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--version", required=True, help="wheel or LLVM version")
+    parser.add_argument("--bin", help="the directory the command was installed into")
     args = parser.parse_args()
 
     llvm = ".".join(args.version.split(".")[:3])
-    clangd = check_installed(llvm)
+    clangd = check_installed(llvm, args.bin)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         check_parse(clangd, work)

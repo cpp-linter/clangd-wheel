@@ -1,60 +1,48 @@
-# clangd-wheel
+# clangd-bin
 
 [![PyPI](https://img.shields.io/pypi/v/clangd-bin?labelColor=454a63&color=007ec6)](https://pypi.org/project/clangd-bin/)
 [![ci](https://img.shields.io/github/actions/workflow/status/cpp-linter/clangd-wheel/test.yml?branch=main&label=ci&labelColor=454a63)](https://github.com/cpp-linter/clangd-wheel/actions/workflows/test.yml)
 [![part of cpp-linter](https://img.shields.io/badge/part%20of-cpp--linter-ffc20a?labelColor=454a63)](https://cpp-linter.github.io/)
 
-[clangd](https://clangd.llvm.org), the C and C++ language server from LLVM, as Python wheels
-on PyPI. One `pip install` gives editors and coding agents code completion, go-to-definition,
-diagnostics and clang-tidy checks, on Linux, macOS and Windows, x86_64 and arm64, with no LLVM
-installation.
-
-The package is named `clangd-bin` because the name `clangd` on PyPI belongs to another
-project. It installs the `clangd` command.
+`clangd`, the C and C++ language server from LLVM, as Python wheels on PyPI. One `pip install` gives you the command on
+Linux, macOS and Windows, x86_64 and arm64, with no LLVM installation needed.
 
 [Website](https://cpp-linter.github.io/) ·
 [PyPI](https://pypi.org/project/clangd-bin/) ·
-[clangd documentation](https://clangd.llvm.org/) ·
+[Get started](https://cpp-linter.github.io/getting-started/#just-the-clang-tools) ·
 [Discussions](https://github.com/orgs/cpp-linter/discussions)
 
 ## Quick start
 
 ```bash
-pip install clangd-bin    # or: uv tool install clangd-bin
+pip install clangd-bin        # or: uv tool install clangd-bin
 clangd --version
 ```
 
-Pin a version to match the rest of your LLVM tools:
-
-```bash
-pip install "clangd-bin==21.*"
-```
+> [!TIP]
+> In CI, `pipx run --spec clangd-bin clangd` needs no install step.
+> [GitHub-hosted runners](https://github.com/actions/runner-images) ship with `pipx`.
 
 ## Usage
 
-clangd needs to know how each file is compiled. Generate a `compile_commands.json` with your
-build system, for example with CMake:
+Editors and coding agents start `clangd` as a language server and talk to it over stdin and stdout.
+Point yours at the installed command, for example in VS Code with the clangd extension:
 
-```bash
-cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+```json
+"clangd.path": "clangd"
 ```
 
-Then point your editor at the `clangd` on PATH, or give it the full path from `which clangd`:
-
-- **VS Code**: the [clangd extension](https://marketplace.visualstudio.com/items?itemName=llvm-vs-code-extensions.vscode-clangd)
-  uses the `clangd` on PATH, or set `"clangd.path"`.
-- **Neovim**: `vim.lsp.enable("clangd")` with [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig).
-- **Coding agents** and other LSP clients start `clangd` from PATH.
-
-To check one file from the command line, the way the language server parses it:
+clangd reads the compile flags from `compile_commands.json` (or `compile_flags.txt`) in your
+project. To check that it can parse a file without an editor:
 
 ```bash
 clangd --check=src/main.cpp
 ```
 
-`clangd` is installed straight into the environment's `bin/` (`Scripts\` on Windows), with no
-Python wrapper in between. clang's builtin headers (`stddef.h`, `stdarg.h` and others) are
-installed in `lib/clang/<version>/include` next to it, where clangd looks for them.
+Run `clangd --help` for all options, and see the [clangd documentation](https://clangd.llvm.org/)
+for editor setup and configuration.
+
+Prebuilt wheels exist for LLVM 18 and later.
 
 ## Supported platforms
 
@@ -68,33 +56,33 @@ installed in `lib/clang/<version>/include` next to it, where clangd looks for th
 | **Windows** | ARM64 | `win_arm64` |
 
 The Linux binaries are fully static, so one wheel works on both glibc and musl distributions.
-The macOS tags carry the minimum macOS version that the binaries declare. Wheels are available
-for LLVM 18 and later.
+The macOS tags carry the minimum macOS version that the binaries declare.
 
 The wheel version is the LLVM version, for example `23.1.6`. A packaging-only fix is released as
 `23.1.6.1`.
 
 ## Where the binaries come from
 
-The wheels contain clangd and clang's builtin headers from the
+The wheels contain the `clangd` binary from the
 [clang-tools-static-binaries](https://github.com/cpp-linter/clang-tools-static-binaries) releases,
 unchanged. Those are built from the official LLVM source releases, with build provenance
 attestations. `sources.json` pins the SHA-512 of every file, and the build refuses any download
 that does not match.
 
-This is not an official LLVM project, so report problems with clangd itself
-[upstream](https://github.com/clangd/clangd/issues).
+This is not an official LLVM project, so report problems with the tool itself
+[upstream](https://github.com/llvm/llvm-project/issues).
 
 ## Contributing
 
-See the [contributing guide](https://github.com/cpp-linter/clangd-wheel/blob/main/CONTRIBUTING.md)
-and [open an issue](https://github.com/cpp-linter/clangd-wheel/issues) for packaging bugs and
-feature requests.
+[Open an issue](https://github.com/cpp-linter/clangd-wheel/issues) for packaging bugs and feature
+requests. The [contributing guide](https://github.com/cpp-linter/.github/blob/main/CONTRIBUTING.md)
+covers setup and code style, and the [wheel runbooks](https://github.com/cpp-linter/wheels/tree/main/runbooks)
+how the wheels are built and released: a bot releases every new LLVM version on its own.
 
 ## License
 
 The build scripts and workflows in this repository are released under the
-[MIT License](https://github.com/cpp-linter/clangd-wheel/blob/main/LICENSE). LLVM, and so the
-wheels, are under the
+[Apache License 2.0](https://github.com/cpp-linter/clangd-wheel/blob/main/LICENSE.md).
+LLVM, and so the wheels, are under the
 [Apache License 2.0 with LLVM Exceptions](https://llvm.org/LICENSE.txt); the wheels carry its
 license file.
